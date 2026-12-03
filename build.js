@@ -12,4 +12,5 @@ const html = r('src/template.html')
 const out = path.join(__dirname, 'Solo/Dummy-Massaker/dummy-massaker.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
+fs.writeFileSync(path.join(__dirname, 'index.html'), html); // für GitHub Pages
 console.log('dummy-massaker.html geschrieben,', (html.length / 1024).toFixed(0), 'KB');
