@@ -159,7 +159,7 @@ class Dummy {
     this.headLook = new V3(); this.tilt = 0; this.tiltT = 0; this.stagger = 0; this.grabbed = 0;
     this.emitters = []; this.dirty = true; this.charDirty = 0; this.maggots = 0; this.pinned = 0; this.zombie = 0;
     this.lastHitBy = ''; this.downT = 0; this.coreGroup = -1; this.legs = true; this.headOn = true;
-    this.isDummy = true; this.twitchT = 0; this.scale = opt.scale || RR(0.94, 1.06);
+    this.isDummy = true; this.twitchT = 0; this.stumble = new V3(); this.dyingT = 0; this.headless = 0; this.fx = {}; this.scale = opt.scale || RR(0.94, 1.06);
     // Knochen
     this.bones = []; this.freeBones = [];
     for (let i = 0; i < MAXB; i++) { const b = new T.Bone(); b.matrixAutoUpdate = false; this.bones.push(b); this.freeBones.push(MAXB - 1 - i); }
@@ -206,7 +206,12 @@ class Dummy {
     };
     lim(3, [0, 0, 0], 4, [0, 0.33, 0], 0.22); lim(5, [0, 0, 0], 6, [0, 0.33, 0], 0.22);
     lim(7, [0, 0, 0], 8, [0, 0.45, 0], 0.32); lim(9, [0, 0, 0], 10, [0, 0.45, 0], 0.32);
-    lim(1, [0, 0.0, 0], 2, [0, 0.3, 0], 0.42); lim(0, [0, 0, 0], 1, [0, 0.3, 0], 0.5);
+    lim(1, [0, 0.0, 0], 2, [0, 0.3, 0], 0.52); lim(0, [0, 0, 0], 1, [0, 0.3, 0], 0.5);
+    // Knie + Ellbogen als Scharnier: knicken nur in eine Richtung, nicht seitlich
+    for (const [t, s2] of [[7, 8], [9, 10]]) { lim(t, [0, 0.41, -0.2], s2, [0, 0.41, 0], 0.448); lim(t, [0.2, 0.41, 0], s2, [0, 0.41, 0], 0.44); lim(t, [-0.2, 0.41, 0], s2, [0, 0.41, 0], 0.44); }
+    for (const [u, f] of [[3, 4], [5, 6]]) { lim(u, [0, 0.29, 0.15], f, [0, 0.3, 0], 0.325); lim(u, [0.15, 0.29, 0], f, [0, 0.3, 0], 0.318); lim(u, [-0.15, 0.29, 0], f, [0, 0.3, 0], 0.318); }
+    // Hüfte: Bein nicht weit nach hinten
+    lim(0, [0.1, 0, -0.3], 7, [0, 0.41, 0], 0.35); lim(0, [-0.1, 0, -0.3], 9, [0, 0.41, 0], 0.35);
     lim(7, [0, 0.42, 0], 1, [0, 0.3, 0], 0.5); lim(9, [0, 0.42, 0], 1, [0, 0.3, 0], 0.5);
     lim(0, [0, 0.3, 0], 8, [0, 0.46, 0], 0.55); lim(0, [0, 0.3, 0], 10, [0, 0.46, 0], 0.55);
     // Augen
@@ -270,13 +275,22 @@ class Dummy {
     // Atmung
     R[1][0] += Math.sin(t * 2.1 + this.phase) * 0.02;
     if (this.state === 'frozen') for (const e of R) { e[0] *= 0.3; e[1] *= 0.3; }
+    // Stolpern nach Treffer: Oberkörper kippt in Schlagrichtung
+    const sl = this.stumble.length();
+    if (sl > 0.05) { const lx = Math.cos(this.yaw) * this.stumble.x - Math.sin(this.yaw) * this.stumble.z, lz = Math.sin(this.yaw) * this.stumble.x + Math.cos(this.yaw) * this.stumble.z; R[1][0] += clamp(lz * 0.35, -0.6, 0.6); R[1][2] += clamp(-lx * 0.35, -0.5, 0.5); R[3][2] -= sl * 0.4; R[5][2] += sl * 0.4; }
+    if (this.dead && this.dyingT > 0 && !this.headless) {
+      // Zusammensacken: Knie geben nach, Arme fallen
+      const f = 1 - this.dyingT / 0.7;
+      R[7][0] = -1.1 * f; R[9][0] = -0.9 * f; R[8][0] = 1.9 * f; R[10][0] = 1.7 * f; R[1][0] = 0.5 * f; R[2][0] = 0.4 * f; R[3][0] = 0.2; R[5][0] = 0.2; R[3][2] = -0.05; R[5][2] = 0.05;
+    }
+    if (this.headless > 0) { R[3][0] = -2 + Math.sin(t * 13) * 0.7; R[5][0] = -1.6 + Math.sin(t * 11 + 2) * 0.8; R[3][2] = -0.6; R[5][2] = 0.6; R[1][0] += 0.25; }
     return R;
   }
 
   // ----- pro Unterschritt: Teile zur Pose ziehen -----
   drive() {
     const k = this.k;
-    if (k <= 0.0005 || this.dead) return;
+    if (k <= 0.0005 || (this.dead && this.dyingT <= 0)) return;
     const core = this.coreGroup;
     const kv = Math.min(0.9, k * 1.4);
     for (const pc of this.pieces) {
@@ -285,6 +299,7 @@ class Dummy {
       if (!this.legs && (pc.anat >= 7)) kk = 0;
       if (this.grabbed > 0) kk *= 0.15;
       if (pc.pinned) kk *= 0.3;
+      if (pc.limp > 0) kk *= 1 - Math.min(1, pc.limp);
       if (kk <= 0) continue;
       const M = this.M[pc.anat].elements;
       for (let i = 0; i < 3; i++) {
@@ -313,22 +328,43 @@ class Dummy {
 
   setDown(t) { if (this.dead) return; this.state = 'down'; this.downT = t; this.k = 0; this.kT = 0; }
   stun(s) { this.stagger = Math.max(this.stagger, s); }
+  // Treffer-Reaktion: getroffenes Glied wird kurz schlaff, Körper stolpert
+  hitReact(pc, dir, amt = 1) {
+    if (this.dead) return;
+    const a = pc ? pc.anat : 1;
+    for (const q of this.pieces) {
+      if (!q.alive) continue;
+      let x = q.anat, hit = false;
+      while (x >= 0) { if (x === a) { hit = true; break; } x = ANAT[x].parent; }
+      if (hit) q.limp = Math.max(q.limp || 0, clamp(0.6 + amt * 0.3, 0, 1));
+    }
+    if (a <= 2 && pc) for (const q of this.pieces) if (q.alive && q.anat <= 2) q.limp = Math.max(q.limp || 0, 0.5 * Math.min(1, amt));
+    _V.set(dir.x, 0, dir.z); if (_V.lengthSq() > 1e-6) _V.normalize();
+    this.stumble.addScaledVector(_V, 1.3 * amt);
+    if (this.stumble.length() > 3.2) this.stumble.setLength(3.2);
+    this.stagger = Math.max(this.stagger, 0.15 * amt);
+  }
 
   // ----- Zustand prüfen (Kopf ab? Rumpf getrennt? Beine?) -----
   checkBody() {
-    const c = this.core;
+    const c = this.core, f = this.scale * this.scale * this.scale; // Massen-Grenzen mitskalieren (Schrumpf-Spritze)
     this.coreGroup = c ? c.group : -1;
-    const chest = this.pieces.find(p => p.alive && p.anat === 1 && p.group === this.coreGroup && p.mass > 4);
-    const head = this.pieces.find(p => p.alive && p.anat === 2 && p.group === this.coreGroup && p.mass > 2);
-    const legOK = (a, b) => { const t = this.part(a), s = this.part(b); return t && s && t.mass > 3 && s.mass > 2; };
+    const chest = this.pieces.find(p => p.alive && p.anat === 1 && p.group === this.coreGroup && p.mass > 4 * f);
+    const head = this.pieces.find(p => p.alive && p.anat === 2 && p.group === this.coreGroup && p.mass > 2 * f);
+    const legOK = (a, b) => { const t = this.part(a), s = this.part(b); return t && s && t.mass > 3 * f && s.mass > 2 * f; };
     this.legs = legOK(7, 8) && legOK(9, 10);
     this.headOn = !!head;
-    if (!this.dead && (!c || !chest || !head || c.mass < 5)) this.die(!head ? 'kopf' : 'rumpf');
+    if (!this.dead && (!c || !chest || !head || c.mass < 5 * f)) this.die(!head ? 'kopf' : 'rumpf');
   }
 
   die(cause) {
     if (this.dead) return;
-    this.dead = true; this.state = 'dead'; this.k = 0; this.kT = 0; this.twitchT = 4;
+    this.dead = true; this.state = 'dead'; this.twitchT = 4;
+    // nicht sofort schlaff: kurz zusammensacken (oder kopflos weiterrennen)
+    const upright = this.k > 0.03 && this.legs && this.grabbed <= 0;
+    this.dyingT = upright ? 0.7 : 0; this.dieK = this.k; this.kT = 0;
+    if (upright && cause === 'kopf' && Math.random() < 0.75) { this.headless = RR(1.4, 2.4); this.dyingT = this.headless + 0.7; this.speed = Math.max(this.speed, 2.2); }
+    if (!upright) this.k = 0;
     for (const e of this.eyes) e.on = false;
     this.deadT = 0; this.panic = 0;
     const p = this.pelvisPos(new V3());
@@ -357,6 +393,20 @@ class Dummy {
     this.updBurn(dt, t);
     if (this.dead) {
       this.deadT += dt;
+      if (this.dyingT > 0) {
+        this.dyingT -= dt;
+        if (this.headless > 0) {
+          this.headless -= dt;
+          this.k = this.dieK; this.speed = damp(this.speed, 2.6, 3, dt);
+          this.yaw += Math.sin(t * 2.3 + this.phase) * dt * 1.6;
+          this.root.x += Math.sin(this.yaw) * this.speed * dt; this.root.z += Math.cos(this.yaw) * this.speed * dt; this.phase += this.speed * dt * 4.2;
+          const pel = this.pelvisPos(_V); this.root.x = damp(this.root.x, pel.x, 0.8, dt); this.root.z = damp(this.root.z, pel.z, 0.8, dt);
+          if (pel.y < 0.4 * this.scale || !this.legs) this.headless = 0;
+          if (this.headless <= 0) this.dyingT = 0.7;
+        } else { this.k = this.dieK * Math.max(0, this.dyingT / 0.7) * 0.6; this.speed = 0; }
+        if (this.dyingT <= 0) this.k = 0;
+        this.poseTargets(t);
+      }
       if (this.twitchT > 0) {
         this.twitchT -= dt;
         if (Math.random() < dt * 9) { const pc = pick(this.pieces.filter(p => p.alive)); if (pc) impulseAt(pc, pieceCenter(pc, _V), _V2.set(RR(-1, 1), RR(0, 1.2), RR(-1, 1)).multiplyScalar(pc.mass * 0.9)); }
@@ -368,6 +418,13 @@ class Dummy {
     }
     // ---- lebt ----
     this.st += dt;
+    for (const pc of this.pieces) if (pc.limp > 0) pc.limp -= dt * 2.2;
+    if (this.stumble.lengthSq() > 1e-4) {
+      // Treffer schiebt den Dummy ein paar Schritte zurück
+      this.root.addScaledVector(this.stumble, dt);
+      this.phase += this.stumble.length() * dt * 5;
+      this.stumble.multiplyScalar(Math.exp(-dt * 4.5));
+    }
     const pel = this.pelvisPos(_V);
     // zu weit von der Pose weg (umgestoßen)? → fallen
     if (this.state !== 'down' && this.state !== 'frozen' && this.state !== 'getup') {
@@ -375,6 +432,8 @@ class Dummy {
       const dh = Math.sqrt(dx * dx + dz * dz);
       if (dh > 0.55 || pel.y < 0.45 * this.scale || !this.legs) this.setDown(this.legs ? RR(1.6, 2.6) : 999);
     }
+    if (this.fx.ice > 0) { this.state = 'frozen'; this.kT = 0.6; this.k = Math.max(this.k, 0.3); this.speed = 0; this.poseTargets(this._iceT || (this._iceT = t)); return; }
+    this._iceT = 0;
     if (opt.freeze) {
       if (this.state !== 'down') { this.state = 'frozen'; this.kT = 0.25; this.speed = 0; }
     } else if (this.state === 'frozen') { this.state = 'idle'; this.kT = 0.11; }
@@ -418,7 +477,7 @@ class Dummy {
       this.poseTargets(t);
       return;
     }
-    this.k = damp(this.k, this.stagger > 0 ? 0.008 : this.kT, 8, dt);
+    this.k = damp(this.k, this.stagger > 0 ? this.kT * 0.3 : this.kT, 10, dt);
     if (this.state === 'frozen') { this.poseTargets(t); return; }
 
     // --- Ziel wählen ---
@@ -426,7 +485,7 @@ class Dummy {
     const dxp = pp.x - this.root.x, dzp = pp.z - this.root.z, dp = Math.sqrt(dxp * dxp + dzp * dzp);
     if (this.panic > 0) this.panic -= dt;
     let want = 0, gx = this.goal.x, gz = this.goal.z;
-    const aggro = (opt.aggro || this.zombie) && !player.dead;
+    const aggro = (opt.aggro || this.zombie || this.fx.adren > 0) && !player.dead;
     if (!opt.ai) { this.state = 'idle'; }
     else if (this.panic > 0 || this.burning > 0) {
       this.state = 'flee';
@@ -465,7 +524,8 @@ class Dummy {
     }
     this.lookYaw = clamp(angDiff(this.yaw, Math.atan2(dxp, dzp)), -1, 1) * (dp < 10 ? 1 : 0);
     const turnSlow = 1;
-    this.speed = damp(this.speed, want * turnSlow * (this.hp < 40 ? 0.6 : 1), 4, dt);
+    if (this.fx.adren > 0 && want > 0) want = Math.max(want, 2) * 2.1;
+    this.speed = damp(this.speed, want * turnSlow * (this.hp < 40 && !this.fx.adren ? 0.6 : 1), 4, dt);
     this.root.x += Math.sin(this.yaw) * this.speed * dt;
     this.root.z += Math.cos(this.yaw) * this.speed * dt;
     this.phase += this.speed * dt * 4.2;
@@ -546,6 +606,7 @@ class Dummy {
     for (const pc of this.pieces) {
       if (!pc.alive) continue;
       const ch = 1 - pc.char * 0.82;
+      const tn = this.tint, tk = tn ? this.tintK : 0;
       for (const s of pc.shells) {
         const P = s.p, C = s.c;
         for (let k = 0, ci = 0; k < P.length; k += 9, ci += 3, t++) {
@@ -556,6 +617,7 @@ class Dummy {
             pos[o] = P[k + v * 3]; pos[o + 1] = P[k + v * 3 + 1]; pos[o + 2] = P[k + v * 3 + 2];
             nor[o] = e1.x; nor[o + 1] = e1.y; nor[o + 2] = e1.z;
             col[o] = C[ci] * ch; col[o + 1] = C[ci + 1] * ch; col[o + 2] = C[ci + 2] * ch;
+            if (tk) { col[o] = lerp(col[o], tn[0], tk); col[o + 1] = lerp(col[o + 1], tn[1], tk); col[o + 2] = lerp(col[o + 2], tn[2], tk); }
             const so = t * 12 + v * 4; si[so] = pc.bone; sw[so] = 1;
           }
         }
@@ -575,7 +637,13 @@ class Dummy {
     const used = new Set();
     for (const pc of this.pieces) {
       if (!pc.alive) continue;
-      this.bones[pc.bone].matrixWorld.copy(pc.mat); used.add(pc.bone);
+      const bm = this.bones[pc.bone].matrixWorld.copy(pc.mat); used.add(pc.bone);
+      if (this.inflate > 0) {
+        // aufblasen: um die Mitte des Teils skalieren
+        const s = 1 + this.inflate * this.inflate * 1.3;
+        _V.set((pc.min.x + pc.max.x) / 2, (pc.min.y + pc.max.y) / 2, (pc.min.z + pc.max.z) / 2);
+        bm.multiply(_M.makeTranslation(_V.x, _V.y, _V.z)).multiply(_M2.makeScale(s, s, s)).multiply(_M.makeTranslation(-_V.x, -_V.y, -_V.z));
+      }
     }
     for (let i = 0; i < MAXB; i++) if (!used.has(i)) this.bones[i].matrixWorld.copy(ZERO_M);
   }
@@ -611,9 +679,10 @@ function bloodify(pc, lp, rad, amount = 0.85) {
 }
 
 // Schnitt durch ein Teil. power: 1 Messer, 2 Axt, 3 Katana/alles
-function cutPiece(pc, nW, pW, power, by) {
+function cutPiece(pc, nW, pW, power, by, burn = false) {
   const d = pc.owner;
   if (!d || !d.isDummy || !pc.alive) return null;
+  if (d.fx.ice > 0) { shatterDummy(d, pW); return null; }
   if (pc.res > power) { woundAt(pc, pW, nW.clone().cross(_u).lengthSq() > 0.01 ? _V.copy(nW) : _V.set(0, 0, 1), 0.08, by, 22); return null; }
   const bone = d.newBone(); if (bone < 0) { woundAt(pc, pW, nW, 0.07, by, 18); return null; }
   const r = slicePiece(pc, nW, pW, { sep: 0.35 });
@@ -622,10 +691,15 @@ function cutPiece(pc, nW, pW, power, by) {
   d.pieces.push(r.back);
   d.dirty = true;
   // Blut aus beiden Schnittflächen
-  if (r.capF) d.addEmitter(r.front, r.capF, r.nF, RR(3.5, 6), 1.2);
-  if (r.capB) d.addEmitter(r.back, r.capB, r.nB, RR(3.5, 6), 1.2);
-  spawnBlood(pW, _V2.copy(nW).multiplyScalar(2.2), 9, 1.1, 1, 0);
-  spawnBlood(pW, _V2.copy(nW).multiplyScalar(-2.2), 9, 1.1, 1, 0);
+  const em = burn ? 0.25 : 1;
+  if (r.capF) d.addEmitter(r.front, r.capF, r.nF, RR(3.5, 6) * em, 1.2 * em);
+  if (r.capB) d.addEmitter(r.back, r.capB, r.nB, RR(3.5, 6) * em, 1.2 * em);
+  if (burn) { spawnBlood(pW, _V2.copy(nW).multiplyScalar(1.5), 14, 2, 1, 2); spawnSmoke(pieceCenter(r.front, _V3), 1, 0.25, 0.35, 0.8); }
+  else {
+    spawnBlood(pW, _V2.copy(nW).multiplyScalar(2.6), 14, 1.2, 1.1, 0);
+    spawnBlood(pW, _V2.copy(nW).multiplyScalar(-2.6), 14, 1.2, 1.1, 0);
+    if (BLOOD_ON) for (let i = 0; i < 2; i++) addDecal(_V3.set(pW.x + RR(-0.5, 0.5), 0.003, pW.z + RR(-0.5, 0.5)), _u, RR(0.3, 0.6), 0, 0.4);
+  }
   if (!BLOOD_ON) spawnBlood(pW, _V2.set(0, 1, 0), 8, 2, 1, 2);
   sfx.slice(pW);
   d.lastHitBy = by || d.lastHitBy;
@@ -640,6 +714,7 @@ function cutPiece(pc, nW, pW, power, by) {
 // Wunde: Blut, Farbe, Schaden. dir = Richtung des Treffers (Welt)
 function woundAt(pc, wp, dir, size, by, dmg, through = null) {
   const d = pc.owner;
+  if (d && d.isDummy && d.fx.ice > 0 && dmg >= 10) { shatterDummy(d, wp); return; }
   updateFrame(pc);
   const lp = w2l(pc, wp, new V3());
   bloodify(pc, lp, size * 1.6, 0.9);
@@ -649,7 +724,7 @@ function woundAt(pc, wp, dir, size, by, dmg, through = null) {
   if (d && d.isDummy) {
     if (BLOOD_ON && Math.random() < 0.6) d.addEmitter(pc, lp, dirW2L(pc, ddir.clone().negate(), new V3()), RR(1, 2.5), 0.5);
     pc.hp -= dmg;
-    if (!d.dead && pc.group === d.coreGroup) d.hurt(dmg * (pc.anat === 2 ? 2.5 : 1), by, wp);
+    if (!d.dead && pc.group === d.coreGroup) { d.hurt(dmg * (pc.anat === 2 ? 2.5 : 1), by, wp); d.hitReact(pc, ddir, clamp(dmg / 28, 0.3, 1.6)); }
     d.lastHitBy = by || d.lastHitBy;
     if (pc.hp <= 0 && pc.anat >= 2) {
       if (pc.anat === 2) explodePiece(pc, ddir, by);
@@ -756,6 +831,7 @@ function blastAt(p, radius, power, by, noFire) {
     const v = dv.multiplyScalar(power * f * 0.3 * RR(0.8, 1.15));
     addVelocity(pc, v);
     const d = pc.owner;
+    if (d && d.isDummy && d.fx.ice > 0 && f > 0.2) { shatterDummy(d, p); continue; }
     if (d && d.isDummy) {
       d.setDown(RR(2.5, 4)); d.lastHitBy = by;
       if (!d.dead) d.hurt(70 * f, by, c);

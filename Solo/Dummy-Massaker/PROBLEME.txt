@@ -1,32 +1,40 @@
-DUMMY MASSAKER – bekannte Probleme und offene Punkte (Etappe 1)
+DUMMY MASSAKER – bekannte Probleme und offene Punkte (Etappe 2)
 ================================================================
 
+Neu in Etappe 2
+- 37 Waffen in 8 Gruppen (Tasten 1–8, nochmal drücken = nächste Waffe der Gruppe).
+  ALT-Knopf / Rechtsklick = Zweitfunktion (werfen, zielen, Modus wechseln, zünden).
+- Treffer-Gefühl: sichtbare Schnitt-Spuren, kurzer Hitstop, Kamera-Wackeln,
+  Treffer-Marker am Fadenkreuz (rot = Kopf, Totenkopf-Blitz = Kill),
+  Zeitlupe bei Kopf-Kills und Mehrfach-Schnitten, Hülsen, Mündungs-Blitze.
+- Ragdoll: Knie und Ellbogen knicken nur in eine Richtung, getroffene Körperteile
+  werden schlaff, Dummies taumeln, sacken beim Tod zusammen, kopflose Dummies
+  rennen kurz weiter.
+
+Automatisch getestet (Headless-Browser, ohne Grafikkarte)
+- Alle 37 Waffen ohne JS-Fehler. Einzeln geprüft: Spritzen (alle 7), Eis + Hammer
+  (zerspringt), Portale, Enterhaken (Wand + Dummy), alle 6 Alien-Modi, Lasergewehr,
+  Taser, C4, Pyro, Kaktus, Minigun, Raketenwerfer, Bumerang, Schild,
+  Laserschwert-Wurf, Axt-Wurf, Sense, Scharfschützengewehr (durchschlägt 4 Dummies).
+
 Nicht getestet
-- Auf einem echten iPad oder Handy: getestet wurde nur in einem Browser ohne
-  Grafikkarte (SwiftShader, ca. 20 fps). Die Spiel-Logik braucht etwa 2,5 ms pro
-  Bild bei 12 Dummies. Auf dem iPad sollte das reichen, ist aber nicht gemessen.
-- Ton: geprüft wurde nur, dass er ohne Fehler startet. Wie er klingt, ist nicht geprüft.
-- Echte Finger-Bedienung: Joystick und Wischen wurden nur mit emulierten
-  Touch-Events getestet.
+- Auf einem echten iPad oder Handy (nur SwiftShader, ca. 20 fps). Die Spiel-Logik
+  braucht etwa 2,5–3,6 ms pro Bild bei 14 Dummies.
+- Wie die Töne klingen (nur: starten ohne Fehler).
+- Echte Finger-Bedienung (nur emulierte Touch-Events).
 
 Annahmen
 - Die Einstellung "blut" wird so gelesen: window.PLYON_SETTINGS, ?settings={...},
   ?blut=false, #blut=false oder eine plyon:*-Nachricht mit .settings.
-  Falls Plyon die Settings anders übergibt, muss readSettings() in main.js
-  angepasst werden.
-- Der Speicher-Schlüssel ist "save". Er wird alle 10 s und nach jeder Aufgabe
-  geschrieben.
+- Der Speicher-Schlüssel ist "save" (alle 10 s und nach jeder Aufgabe).
 
 Bekannte Schwächen
-- Ragdolls können bei sehr vielen Teilen (über 150) leicht ineinander zittern.
-  Alte Leichen werden deshalb automatisch entfernt.
-- Bei schwachen Geräten senkt das Spiel die Grafik automatisch. Dann gibt es
-  weniger Blut-Tropfen und keine Schatten.
-- Der Vorschlaghammer verdeckt im Hochformat einen Teil des Bildes.
-- "Wellen"-Modus ist noch gesperrt ("BALD").
+- Ragdolls können bei sehr vielen Teilen (über 150) leicht zittern. Alte Leichen
+  werden automatisch entfernt.
+- Bei schwachen Geräten senkt das Spiel die Grafik automatisch.
+- Geschrumpfte Dummies (Spritze) sind leichter zu zerreißen.
+- Die Datei ist ca. 1 MB groß (Grenze 3 MB).
 
-Noch nicht eingebaut (kommt in den nächsten Etappen)
-- ~30 weitere Waffen (Axt, Sense, Laserschwert, Gewehre, Minigun, RPG,
-  Loch-Werfer, Alien-Waffe mit Rad, Spritzen inkl. Heilung, Taser, C4 ...)
+Noch nicht eingebaut
 - Freie Kamera
-- Wellen-Modus
+- Wellen-Modus ("BALD")

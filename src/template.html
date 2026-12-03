@@ -19,6 +19,27 @@
   #cross i:nth-child(1) { left: 12px; top: 0; width: 2px; height: 8px; } #cross i:nth-child(2) { left: 12px; bottom: 0; width: 2px; height: 8px; }
   #cross i:nth-child(3) { top: 12px; left: 0; width: 8px; height: 2px; } #cross i:nth-child(4) { top: 12px; right: 0; width: 8px; height: 2px; }
   #cross.hit i { background: #ff3a3a; }
+  #hitm { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: 0; pointer-events: none; }
+  #hitm::before, #hitm::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 3px; margin: -1.5px 0 0 -22px; background: linear-gradient(90deg, #fff 0 32%, transparent 32% 68%, #fff 68%); border-radius: 2px; box-shadow: 0 0 3px #000; transform: rotate(45deg); }
+  #hitm::after { transform: rotate(-45deg); }
+  #hitm.show { animation: hm .16s ease-out forwards; }
+  #hitm.head::before, #hitm.head::after { background: linear-gradient(90deg, #ffd21f 0 32%, transparent 32% 68%, #ffd21f 68%); }
+  #hitm.kill { animation: hmk .32s ease-out forwards; }
+  #hitm.kill::before, #hitm.kill::after { background: linear-gradient(90deg, #ff2a2a 0 34%, transparent 34% 66%, #ff2a2a 66%); width: 54px; margin-left: -27px; }
+  @keyframes hm { 0% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1); } }
+  @keyframes hmk { 0% { opacity: 1; transform: scale(1.6) rotate(10deg); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+  #scope { position: absolute; inset: 0; pointer-events: none; display: none; background: radial-gradient(circle at 50% 50%, transparent 0 min(38vw, 38vh), #000 calc(min(38vw, 38vh) + 2px)); }
+  #scope::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #000; }
+  #scope::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #000; }
+  body.scoped #scope { display: block; } body.scoped #cross { display: none; }
+  #wheel { position: absolute; left: 50%; top: 50%; width: min(330px, 78vw); height: min(330px, 78vw); transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; transition: .15s; border-radius: 50%; background: radial-gradient(circle, rgba(10,11,15,.5) 0 30%, rgba(10,11,15,.78) 31% 70%, transparent 71%); }
+  #wheel.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #wheel .wseg { position: absolute; transform: translate(-50%, -50%); text-align: center; opacity: .55; transition: .12s; }
+  #wheel .wseg i { display: block; font-style: normal; font-size: 26px; } #wheel .wseg span { font-size: 11px; font-weight: 800; }
+  #wheel .wseg.on { opacity: 1; transform: translate(-50%, -50%) scale(1.3); text-shadow: 0 0 10px var(--c); color: var(--c); }
+  #wheel .wmid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-size: 30px; } #wheel .wmid b { display: block; font-size: 13px; }
+  .wcat { grid-column: 1 / -1; font-weight: 900; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--yel); margin: 6px 0 -4px; }
+  .wcat kbd { background: #2c2f3a; border-radius: 5px; padding: 1px 6px; margin-right: 6px; color: #fff; }
   #vign { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 160px 40px rgba(200,0,0,.85); transition: opacity .3s; }
   #dark { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,.7) 100%); opacity: 0; transition: opacity .4s; }
   #wInfo { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); text-align: right; padding: 8px 14px; border-radius: 14px; background: rgba(10,10,14,.45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -27,6 +48,7 @@
   #wAmmo small { font-size: 14px; opacity: .7; color: #fff; }
   body.touch #wInfo { right: auto; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); padding: 4px 12px; }
   body.touch #wName { font-size: 13px; } body.touch #wAmmo { font-size: 20px; }
+  @media (max-width: 600px) { body.touch #wInfo { top: max(64px, calc(env(safe-area-inset-top) + 56px)); bottom: auto; } body.touch #wName { display: none; } body.touch #wAmmo:empty { display: none; } body.touch #wInfo:has(#wAmmo:empty) { display: none; } }
   #hp { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); width: 190px; height: 14px; border-radius: 8px; background: rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.25); overflow: hidden; }
   #hp b { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #8a0d14, #ff3a3a); transition: width .2s; }
   body.touch #hp { left: 50%; transform: translateX(-50%); top: max(66px, env(safe-area-inset-top)); bottom: auto; width: 150px; height: 10px; }
@@ -133,6 +155,7 @@
   .wcard.on { border-color: var(--red); }
   .wcard img { display: block; width: 100%; height: 78px; object-fit: contain; }
   .wcard b { display: block; font-size: 14px; margin-top: 4px; }
+  .wcard .wi { display: block; font-size: 10.5px; line-height: 1.25; opacity: .65; margin-top: 3px; }
   .wcard .num { position: absolute; top: 6px; left: 8px; font-size: 12px; font-weight: 900; opacity: .6; }
   .wcard .sk { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
   .wcard .sk button { min-height: 30px; padding: 2px 8px; border-radius: 8px; border: 0; background: #3a3d48; font-size: 11px; font-weight: 800; cursor: pointer; }
@@ -155,7 +178,9 @@
 <div id="hud" class="hidden">
   <div id="dark"></div>
   <div id="vign"></div>
+  <div id="scope"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="hitm"></div>
   <div id="feed"></div>
   <div id="score">💀 <b id="sKills">0</b> &nbsp;🩸 <span id="sParts">0</span> Teile &nbsp;⭐ <span id="sStars">0</span></div>
   <div id="hp" class="hidden"><b id="hpBar"></b></div>
@@ -208,7 +233,7 @@
       </div>
       <div>
         <svg viewBox="0 0 200 92"><g transform="translate(100 46)"><g><animateTransform attributeName="transform" type="rotate" values="0;360" dur="6s" repeatCount="indefinite"/><text x="-46" y="-18" font-size="26">🗡️</text><text x="18" y="-18" font-size="26">🔫</text><text x="-46" y="34" font-size="26">🔥</text><text x="18" y="34" font-size="26">💣</text></g></g></svg>
-        <b>Waffen &amp; ALT</b>Oben rechts Waffe wählen (<span class="kbOnly">1–8, Mausrad</span><span class="tOnly">Knopf</span>). <span class="kbOnly">Rechte Maustaste</span><span class="tOnly">ALT</span> = zweite Funktion: aufspießen, werfen, Bodenschlag …
+        <b>37 Waffen &amp; ALT</b>Oben rechts Waffe wählen (<span class="kbOnly">1–8 = Gruppe, nochmal = nächste; Mausrad</span><span class="tOnly">Knopf</span>). <span class="kbOnly">Rechte Maustaste</span><span class="tOnly">ALT</span> = zweite Funktion: werfen, zielen, Geschoss-Rad …
       </div>
       <div>
         <svg viewBox="0 0 200 92"><text x="70" y="62" font-size="44">⭐</text><text x="118" y="44" font-size="26">🗡️</text><path d="M118 52 l26 0" stroke="#ffd21f" stroke-width="3"/></svg>
@@ -259,7 +284,7 @@
     <button class="x" data-close="weap">✕</button>
     <h2>Waffen<em>kammer</em></h2>
     <div class="wgrid" id="wgrid"></div>
-    <div class="soon">Weitere Waffen kommen in den nächsten Updates: Axt, Wikinger-Axt, Sense, Laserschwert, Schwert, Karambit, Butterfly-Messer, Baseballschläger, Schlagstock, Wurf-Schild, Bumerang, Sturmgewehre, Scharfschützengewehr, Minigun, schallgedämpfte Waffen, Laser-Gewehr, Alien-Waffe mit Munitions-Rad, Spritzen, Taser, Granatwerfer, Raketenwerfer, Loch-Werfer, Kaktus-Werfer, Enterhaken, C4 und Pyrotechnik.</div>
+    <div class="soon">Tasten <b>1–8</b> = Gruppe wählen (nochmal drücken = nächste Waffe darin) · Mausrad oder <b>Q</b> = durchblättern · <b>Rechtsklick / F / ALT</b> = zweite Funktion.</div>
   </div>
 </div>
 

@@ -5,9 +5,19 @@
   "players": 1,
   "dim": "3d",
   "alter": 16,
-  "inhalt": ["gewalt", "blut", "zerstueckelung", "schreckmomente"],
-  "text": "Die Crashtest-Dummies in Halle 3 sind aufgewacht. Zerleg sie mit Katana, Hammer, Nagelpistole, Flammenwerfer und mehr – und dreh am Steuerpult an Presse, Häcksler und Schwerkraft.",
+  "inhalt": [
+    "gewalt",
+    "blut",
+    "zerstueckelung",
+    "schreckmomente"
+  ],
+  "text": "Die Crashtest-Dummies in Halle 3 sind aufgewacht. 37 Waffen – vom Katana über Laserschwert, Minigun und Raketenwerfer bis zu Portal-Werfer, Alien-Waffe und Spritzen – und ein Steuerpult mit Presse, Häcksler und Schwerkraft.",
   "settings": [
-    { "key": "blut", "label": "Blut anzeigen", "type": "bool", "default": true }
+    {
+      "key": "blut",
+      "label": "Blut anzeigen",
+      "type": "bool",
+      "default": true
+    }
   ]
 }

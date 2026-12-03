@@ -102,6 +102,13 @@ const sfx = {
   heartbeat() { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(null, 0.8); os(d, t, 0.14, 'sine', 70, 40, 1); os(d, t + 0.22, 0.12, 'sine', 60, 35, 0.8); },
   whisper() { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(null, 0.35); for (let i = 0; i < 5; i++) nz(d, t + i * 0.18, 0.2, 'bandpass', 1800 + Math.random() * 2400, 6, 0.6, 0.05); },
   laugh(p) { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(p, 0.4); for (let i = 0; i < 5; i++) { const o = os(d, t + i * 0.16, 0.13, 'sawtooth', 340 - i * 18, 300 - i * 18, 0.25, 0.01); } },
+  tink(p) { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(p, 0.12); os(d, t, 0.08, 'triangle', 3200 + Math.random() * 900, 3000, 0.3); },
+  zap(p, k = 0) { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(p, 0.5); const f = [900, 500, 300, 1200][k] || 700; os(d, t, 0.18, 'sawtooth', f * 2, f * 0.5, 0.25); os(d, t, 0.25, 'square', f, f * 3, 0.12); nz(d, t, 0.15, 'bandpass', 3000, 2, 0.4); },
+  thunder(p) { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(p, 1.1); nz(d, t, 0.08, 'highpass', 2500, 0.5, 1); nz(d, t + 0.02, 0.9, 'lowpass', 600, 0.7, 0.9, 0.005, 80); for (let i = 0; i < 5; i++) os(d, t + i * 0.03, 0.05, 'square', 1500 - i * 200, 200, 0.2); },
+  saberOn() { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(null, 0.4); os(d, t, 0.35, 'sawtooth', 60, 140, 0.4, 0.01); nz(d, t, 0.3, 'bandpass', 1800, 2, 0.3, 0.02); },
+  thump(p) { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(p, 0.8); os(d, t, 0.2, 'sine', 160, 50, 1); nz(d, t, 0.12, 'lowpass', 900, 1, 0.6); },
+  rocket(p) { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(p, 1); nz(d, t, 1.2, 'bandpass', 600, 0.6, 1, 0.01, 180); os(d, t, 0.3, 'sawtooth', 90, 40, 0.5); },
+  fuse(p) { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(p, 0.5); nz(d, t, 0.6, 'highpass', 3500, 0.5, 0.5, 0.01); },
   powerDown() { if (!ok()) return; const t = AU.ctx.currentTime, d = spatial(null, 0.7); os(d, t, 1.2, 'sawtooth', 240, 30, 0.35, 0.01); nz(d, t, 0.15, 'highpass', 2500, 1, 0.6); },
 };
 
@@ -122,6 +129,10 @@ function loopSet(name, vol, p) {
     else if (name === 'grab') { addOsc('sine', 92, 0.5); addOsc('triangle', 184, 0.2); const lfo = ctx.createOscillator(); lfo.frequency.value = 7; const lg = ctx.createGain(); lg.gain.value = 0.25; lfo.connect(lg); lg.connect(L.g.gain); lfo.start(); L.nodes.push(lfo); }
     else if (name === 'shred') { addNoise('bandpass', 400, 1.5, 1.0); addOsc('square', 38, 0.25); }
     else if (name === 'burn') { addNoise('bandpass', 1200, 0.6, 0.7); addNoise('lowpass', 300, 1, 0.6); }
+    else if (name === 'minigun') { addOsc('sawtooth', 55, 0.35); addNoise('bandpass', 900, 2, 0.6); addOsc('square', 110, 0.12); }
+    else if (name === 'saber') { addOsc('sawtooth', 62, 0.4); addOsc('sawtooth', 63.5, 0.4); const f = addNoise('lowpass', 300, 1, 0.3); }
+    else if (name === 'laser') { addOsc('sawtooth', 220, 0.25); addOsc('square', 441, 0.1); addNoise('highpass', 4000, 0.5, 0.4); }
+    else if (name === 'shock') { addOsc('sawtooth', 50, 0.4); addOsc('square', 120, 0.15); addNoise('bandpass', 2500, 1, 0.6); }
   }
   let v = vol;
   if (p && L.pan) {

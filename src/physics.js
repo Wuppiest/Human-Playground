@@ -367,12 +367,23 @@ function physStep(dt) {
   const maxV = 0.5;
   for (const pc of PIECES) {
     if (!pc.alive) continue;
-    for (const p of pc.P) {
-      let vx = (p.x - p.px) * dampAir, vy = (p.y - p.py) * dampAir, vz = (p.z - p.pz) * dampAir;
+    const P = pc.P;
+    // mittlere Geschwindigkeit des Teils → Drehung dämpfen (kein wildes Kreiseln)
+    const mx = (P[0].x - P[0].px + P[1].x - P[1].px + P[2].x - P[2].px) / 3;
+    const my = (P[0].y - P[0].py + P[1].y - P[1].py + P[2].y - P[2].py) / 3;
+    const mz = (P[0].z - P[0].pz + P[1].z - P[1].pz + P[2].z - P[2].pz) / 3;
+    let ad = 0.992;
+    // liegt still am Boden → stärker beruhigen (kein Zittern)
+    if (pc.touchFloor && mx * mx + my * my + mz * mz < 1.2e-5) ad = 0.8;
+    const gm = g * (pc.gMul != null ? pc.gMul : 1);
+    for (const p of P) {
+      let vx = p.x - p.px, vy = p.y - p.py, vz = p.z - p.pz;
+      vx = (mx + (vx - mx) * ad) * dampAir; vy = (my + (vy - my) * ad) * dampAir; vz = (mz + (vz - mz) * ad) * dampAir;
+      if (ad < 0.9) { vx *= 0.9; vz *= 0.9; }
       const v2 = vx * vx + vy * vy + vz * vz;
       if (v2 > maxV * maxV) { const s = maxV / Math.sqrt(v2); vx *= s; vy *= s; vz *= s; }
       p.px = p.x; p.py = p.y; p.pz = p.z;
-      p.x += vx; p.y += vy + g; p.z += vz;
+      p.x += vx; p.y += vy + gm; p.z += vz;
     }
   }
   if (hooks.preSolve) hooks.preSolve(dt);

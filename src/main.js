@@ -4,7 +4,7 @@
 const GAME = {
   state: 'menu', paused: false, panic: false, hidden: false, q: 1, t: 0,
   opt: { ai: true, aggro: false, freeze: false, refill: true, minAlive: 5, slow: false, timeStop: false, grav: 0, press: true, shred: true, dark: false, scares: true, god: true, infAmmo: false, superJump: false },
-  stats: { kills: 0, parts: 0, headshots: 0, nailed: 0, burnkills: 0, crushed: 0, shredded: 0, multiboom: 0, triple: 0, spiked: 0, heads: 0 },
+  stats: { kills: 0, parts: 0, headshots: 0, nailed: 0, burnkills: 0, crushed: 0, shredded: 0, multiboom: 0, triple: 0, spiked: 0, heads: 0, laserkills: 0, shattered: 0, portals: 0, falkekills: 0, homeruns: 0, sniperkills: 0 },
   done: {}, light: 1, flash: 0, scareT: 200, scare: null, lastBoom: -9, boomKills: 0, refillT: 3, saveT: 10, lastPop: 0, popN: 0,
 };
 const GRAVS = [{ n: 'Normal', v: 1 }, { n: 'Mond', v: 0.17 }, { n: 'Schwerelos', v: 0 }, { n: 'Doppelt', v: 2 }];
@@ -20,6 +20,12 @@ const TASKS = [
   { id: 'feuerwerk', ic: '💥', name: 'Feuerwerk', text: 'Töte 4 Dummies mit einer einzigen Explosion.', stat: 'multiboom', goal: 1, reward: ['katana', 'neon', 'Katana „Neon“'] },
   { id: 'spiess', ic: '📍', name: 'Aufgespießt', text: 'Schleudere 3 Dummies in die Spießwand.', stat: 'spiked', goal: 3 },
   { id: 'koepfe', ic: '💀', name: 'Kopfsache', text: 'Lass 20 Köpfe platzen oder rollen.', stat: 'heads', goal: 20 },
+  { id: 'laser', ic: '🔆', name: 'Lichtgestalt', text: 'Erledige 20 Dummies mit Laserschwert oder Lasergewehr.', stat: 'laserkills', goal: 20, reward: ['saber', 'rot', 'Laserschwert „Rot“'] },
+  { id: 'eis', ic: '❄️', name: 'Eiskalt', text: 'Lass 5 gefrorene Dummies zersplittern.', stat: 'shattered', goal: 5, reward: ['saber', 'gruen', 'Laserschwert „Grün“'] },
+  { id: 'loecher', ic: '🌀', name: 'Durch die Löcher', text: 'Schick 10 Dinge durch den Loch-Werfer.', stat: 'portals', goal: 10, reward: ['saber', 'lila', 'Laserschwert „Lila“'] },
+  { id: 'falke', ic: '🦅', name: 'Großkaliber', text: '15 Kills mit dem Wüstenfalke .50.', stat: 'falkekills', goal: 15, reward: ['falke', 'gold', 'Wüstenfalke „Gold“'] },
+  { id: 'homerun', ic: '🏏', name: 'Home Run', text: 'Schaffe 5 Home Runs mit dem Baseballschläger.', stat: 'homeruns', goal: 5, reward: ['baseball', 'nagel', 'Schläger „Mit Nägeln“'] },
+  { id: 'sniper', ic: '🔭', name: 'Scharfes Auge', text: '10 Kills mit dem Scharfschützengewehr.', stat: 'sniperkills', goal: 10, reward: ['k4', 'wueste', 'Karabiner „Wüste“'] },
   { id: 'hundert', ic: '🩸', name: 'Massaker', text: 'Töte 100 Dummies.', stat: 'kills', goal: 100 },
 ];
 
@@ -54,7 +60,7 @@ function setPanic(on) {
 
 // ---------- Speichern ----------
 function save() {
-  writeSave({ v: 1, snd: AU.on, q: GAME.q, stats: GAME.stats, done: GAME.done, skins: WEP.skins, w: WEP.cur, opt: { god: GAME.opt.god, aggro: GAME.opt.aggro, scares: GAME.opt.scares, infAmmo: GAME.opt.infAmmo } });
+  writeSave({ v: 1, snd: AU.on, q: GAME.q, stats: GAME.stats, done: GAME.done, skins: WEP.skins, w: WEAPONS[WEP.cur].id, opt: { god: GAME.opt.god, aggro: GAME.opt.aggro, scares: GAME.opt.scares, infAmmo: GAME.opt.infAmmo } });
 }
 function load() {
   const s = loadSave(); if (!s || s.v !== 1) return false;
@@ -63,7 +69,7 @@ function load() {
   Object.assign(GAME.stats, s.stats || {}); Object.assign(GAME.done, s.done || {});
   if (s.skins) WEP.skins = s.skins;
   if (s.opt) Object.assign(GAME.opt, s.opt);
-  GAME.savedW = s.w | 0;
+  GAME.savedW = typeof s.w === 'string' ? Math.max(0, weaponIndex(s.w)) : 0;
   return true;
 }
 
@@ -84,7 +90,10 @@ function gameEvent(name, e) {
     case 'kill': {
       S.kills++;
       if (e.d.burning > 0 || e.by === 'flammen' || e.by === 'feuer') S.burnkills++;
-      if ((e.by === 'granate' || e.by === 'fass') && GAME.t - GAME.lastBoom < 0.6) { GAME.boomKills++; if (GAME.boomKills >= 4) S.multiboom = Math.max(S.multiboom, 1); if (GAME.boomKills >= 2) pop(GAME.boomKills + 'x MULTI-KILL!', 'y'); }
+      if (e.by === 'laser' || e.by === 'saber') S.laserkills = (S.laserkills || 0) + 1;
+      if (e.by === 'falke') S.falkekills = (S.falkekills || 0) + 1;
+      if (e.by === 'sniper') S.sniperkills = (S.sniperkills || 0) + 1;
+      if (['granate', 'fass', 'gwerfer', 'rpg', 'c4'].includes(e.by) && GAME.t - GAME.lastBoom < 0.6) { GAME.boomKills++; if (GAME.boomKills >= 4) S.multiboom = Math.max(S.multiboom, 1); if (GAME.boomKills >= 2) pop(GAME.boomKills + 'x MULTI-KILL!', 'y'); }
       if (e.cause === 'kopf' && once(e.d, 'head')) { S.heads++; }
       if (!(e.cause === 'kopf' && GAME.t - (GAME.headPopT || -9) < 0.5)) pop(e.cause === 'kopf' ? 'KOPF AB!' : pick(KILLTXT));
       break;
@@ -101,8 +110,11 @@ function gameEvent(name, e) {
     case 'spike': if (once(e.d, 'spike')) { S.spiked++; pop('AUFGESPIESST!', 'y'); } break;
     case 'skewer': pop('AUFGESPIESST!', 's'); break;
     case 'throw': break;
-    case 'boom': GAME.lastBoom = GAME.t; GAME.boomKills = 0; PLAYER.pitch += 0.015; break;
-    case 'shake': PLAYER.pitch += 0.01; break;
+    case 'boom': GAME.lastBoom = GAME.t; GAME.boomKills = 0; PLAYER.pitch += 0.015; shake(0.55); break;
+    case 'shake': shake(e.a || 0.3); break;
+    case 'portal': S.portals++; break;
+    case 'homerun': S.homeruns++; break;
+    case 'shatter': S.shattered = (S.shattered || 0) + 1; pop('ZERSPLITTERT!', 'y'); break;
     case 'recoil': PLAYER.pitch += e.a; break;
     case 'weapon': updWeaponHud(); break;
     case 'playerdead': setTimeout(() => { if (PLAYER.dead) { showOv('dead'); resetInput(); if (document.pointerLockElement) document.exitPointerLock(); } }, 1200); break;
@@ -251,6 +263,7 @@ function resetHall() {
   for (const L of LINKS.slice()) removeLink(L);
   for (const pc of PIECES.slice()) removePiece(pc);
   WEP.grenades.length = 0;
+  clearProjectiles(); clearShells();
   clearDecals(); clearGibs(); clearMaggots(); clearNails(); clearSmokeFire(); FX.blood.a.length = 0;
   WORLD.shred.eaten.clear();
   spawnDefaultProps();
@@ -280,9 +293,11 @@ function renderTasks() {
 let THUMBS = [];
 function renderWeapons() {
   const G = $('wgrid'); G.innerHTML = '';
+  let lastCat = -1;
   WEAPONS.forEach((w, i) => {
+    if (w.cat !== lastCat) { lastCat = w.cat; const h = document.createElement('div'); h.className = 'wcat'; h.innerHTML = `<kbd>${w.cat + 1}</kbd>${CATS[w.cat]}`; G.appendChild(h); }
     const c = document.createElement('div'); c.className = 'wcard' + (i === WEP.cur ? ' on' : '');
-    c.innerHTML = `<span class="num">${i + 1}</span><img alt="" src="${THUMBS[i] || ''}"><b>${w.icon} ${w.name}</b>`;
+    c.innerHTML = `<img alt="" src="${THUMBS[i] || ''}"><b>${w.icon} ${w.name}</b><small class="wi">${w.info || ''}</small>`;
     const sk = SKINS[w.id];
     if (sk) {
       const row = document.createElement('div'); row.className = 'sk';
@@ -334,7 +349,10 @@ function updHud(dt) {
   hudT -= dt; if (hudT > 0) return; hudT = 0.1;
   const w = weaponDef();
   let a = '';
-  if (w.mag) a = GAME.opt.infAmmo ? '∞' : (WEP.reloadT > 0 ? '<small>LÄDT …</small>' : `${WEP.ammo[w.id]}<small> / ${w.mag}</small>`);
+  if (w.modeName) a = '<small>' + w.modeName() + '</small>';
+  else if (w.id === 'lasergun') a = '<small>' + (WEP.over ? 'ÜBERHITZT' : 'Hitze ' + Math.round((WEP.heat || 0) * 100) + '%') + '</small>';
+  else if (w.id === 'c4') a = '<small>' + STUCK.filter(s => s.c4).length + ' gelegt</small>';
+  else if (w.mag) a = GAME.opt.infAmmo ? '∞' : (WEP.reloadT > 0 ? '<small>LÄDT …</small>' : `${WEP.ammo[w.id]}<small> / ${w.mag}</small>`);
   else if (w.kind === 'throw') a = WEP.charge >= 0 ? '<small>' + '▮'.repeat(1 + Math.floor(Math.min(1, WEP.charge / 0.9) * 6)) + '</small>' : '<small>∞</small>';
   $('wAmmo').innerHTML = a;
   $('sKills').textContent = GAME.stats.kills; $('sParts').textContent = GAME.stats.parts; $('sStars').textContent = stars();
@@ -413,7 +431,7 @@ let physAcc = 0;
 function simulate(dt, menu) {
   const o = GAME.opt;
   const tsc = o.slow ? 0.3 : 1;
-  const wdt = o.timeStop ? 0 : dt * tsc;
+  const wdt = o.timeStop ? 0 : dt * tsc * (menu ? 1 : juiceTime(dt));
   GAME.t += dt;
   const optAI = menu ? { ai: true, aggro: false, freeze: false } : o;
   if (wdt > 0) {
@@ -430,6 +448,11 @@ function simulate(dt, menu) {
   if (!menu) {
     updPlayer(dt, camera);
     updWeapons(dt, camera, PLAYER, INPUT);
+    applyShake(camera, dt);
+    // Zielfernrohr: Sichtfeld enger
+    const fov = camera.userData.baseFov / WEP.zoomT;
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    document.body.classList.toggle('scoped', WEP.zoomT > 2.5);
   } else {
     menuAng += dt * 0.06;
     camera.position.set(Math.sin(menuAng) * 13, 4.2, Math.cos(menuAng) * 9);
@@ -439,6 +462,7 @@ function simulate(dt, menu) {
   // Blutregen
   if (GAME.bloodRain > 0) { GAME.bloodRain -= dt; if (BLOOD_ON) for (let i = 0; i < 6; i++) spawnBlood(new V3(PLAYER.pos.x + RR(-10, 10), 8.5, PLAYER.pos.z + RR(-10, 10)), new V3(0, -2, 0), 2, 0.2, 1.3, 0); }
   updFX(wdt, GAME.t);
+  if (!menu) updJuice(dt, wdt);
   for (const d of DUMMIES) d.syncBones();
   syncProps();
   const eyes = []; for (const d of DUMMIES) for (const e of d.eyes) eyes.push(e);
@@ -498,7 +522,7 @@ function init() {
   renderer.outputColorSpace = T.SRGBColorSpace;
   scene = new T.Scene();
   scene.fog = new T.Fog('#0e0f14', 22, 62);
-  camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120);
+  camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120); camera.userData.baseFov = 70;
   scene.add(camera);
   hemi = new T.HemisphereLight('#d8e0f0', '#3a3530', 1.05); scene.add(hemi);
   sun = new T.DirectionalLight('#fff1dc', 1.5); sun.position.set(-8, 16, 6); sun.target.position.set(0, 0, 0);
@@ -510,6 +534,7 @@ function init() {
   initProps(scene);
   spawnDefaultProps();
   initWeapons(scene);
+  initJuice(scene);
   hooks.preSolve = () => { for (const d of DUMMIES) d.drive(); };
   PLAYER.opt = GAME.opt;
   PHYS.gScale = GRAVS[GAME.opt.grav].v;
@@ -538,7 +563,7 @@ function init() {
 function onResize() {
   if (!renderer) return;
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 0.8 ? 78 : 70;
+  camera.fov = camera.userData.baseFov = camera.aspect < 0.8 ? 78 : 70;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight, false);
 }

@@ -33,7 +33,7 @@ function setupInput(canvas, ui) {
     if (!INPUT.enabled) return;
     K[e.code] = true;
     if (e.code === 'Space') e.preventDefault();
-    if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5)); if (n >= 1 && n <= WEAPONS.length) selectWeapon(n - 1); }
+    if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5)); if (n >= 1 && n <= CATS.length) selectCat(n - 1); }
     if (e.code === 'KeyQ') selectWeapon(WEP.cur + 1);
     if (e.code === 'KeyR') reload();
     if (e.code === 'KeyF') weaponAlt(true);
@@ -172,14 +172,20 @@ function updPlayer(dt, cam) {
   mx += INPUT.joy.x; mz += INPUT.joy.y;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   const sprint = K.ShiftLeft || K.ShiftRight || INPUT.sprintTouch || (INPUT.touch && Math.hypot(INPUT.joy.x, INPUT.joy.y) > 0.95);
-  const sp = (sprint ? 7.5 : 4.6) * (P.dead ? 0 : 1);
+  if (P.adren > 0) P.adren -= dt;
+  const sp = (sprint ? 7.5 : 4.6) * (P.dead ? 0 : 1) * (P.adren > 0 ? 1.6 : 1) * (P.slowMul || 1);
   const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
   const wx = (mx * cy + mz * sy) * sp, wz = (-mx * sy + mz * cy) * sp;
   const acc = P.onGround ? 14 : 3;
   P.vel.x = damp(P.vel.x, wx, acc, dt); P.vel.z = damp(P.vel.z, wz, acc, dt);
   if ((K.Space || INPUT.jump) && P.onGround && !P.dead) { P.vel.y = opt.superJump ? 11 : 5.2; P.onGround = false; }
   INPUT.jump = false;
-  P.vel.y -= PHYS.g * Math.max(0.15, PHYS.gScale) * dt;
+  if (P.hookP) {
+    // Enterhaken zieht den Spieler zum Haken
+    _pa.set(P.hookP.x - P.pos.x, P.hookP.y - P.pos.y - 1, P.hookP.z - P.pos.z);
+    const d = _pa.length(); if (d > 0.01) { _pa.multiplyScalar(1 / d); P.vel.lerp(_pa.multiplyScalar(17), Math.min(1, dt * 6)); }
+    P.onGround = false;
+  } else P.vel.y -= PHYS.g * Math.max(0.15, PHYS.gScale) * dt;
   P.pos.addScaledVector(P.vel, dt);
   P.onGround = false;
   if (P.pos.y <= 0) { P.pos.y = 0; if (P.vel.y < 0) P.vel.y = 0; P.onGround = true; }

@@ -164,11 +164,11 @@ function updDecals(dt) {
 function clearDecals() { FX.dec.list.length = 0; FX.dec.idx = 0; FX.dec.grow.length = 0; FX.dec.inst.done(0); }
 
 // ---------- Fleischbrocken ----------
-function spawnGibs(p, v, n, col, size = 1, spread = 3) {
+function spawnGibs(p, v, n, col, size = 1, spread = 3, only = false) {
   const A = FX.gibs.a;
   for (let i = 0; i < n; i++) {
     if (A.length >= FXQ.gibs) A.shift();
-    const c = BLOOD_ON ? (col && Math.random() < 0.45 ? col : (Math.random() < 0.7 ? new T.Color().setRGB(RR(0.45, 0.75), 0.03, 0.05) : new T.Color(0.95, 0.85, 0.75))) : (col && Math.random() < 0.6 ? col : new T.Color(0.25, 0.25, 0.27));
+    const c = only ? col.clone().multiplyScalar(RR(0.85, 1.1)) : BLOOD_ON ? (col && Math.random() < 0.45 ? col : (Math.random() < 0.7 ? new T.Color().setRGB(RR(0.45, 0.75), 0.03, 0.05) : new T.Color(0.95, 0.85, 0.75))) : (col && Math.random() < 0.6 ? col : new T.Color(0.25, 0.25, 0.27));
     A.push({
       x: p.x + RR(-0.08, 0.08), y: p.y + RR(-0.08, 0.08), z: p.z + RR(-0.08, 0.08),
       vx: v.x + RR(-spread, spread), vy: v.y + RR(0, spread * 1.2), vz: v.z + RR(-spread, spread),
