@@ -1,0 +1,32 @@
+DUMMY MASSAKER – bekannte Probleme und offene Punkte (Etappe 1)
+================================================================
+
+Nicht getestet
+- Auf einem echten iPad oder Handy: getestet wurde nur in einem Browser ohne
+  Grafikkarte (SwiftShader, ca. 20 fps). Die Spiel-Logik braucht etwa 2,5 ms pro
+  Bild bei 12 Dummies. Auf dem iPad sollte das reichen, ist aber nicht gemessen.
+- Ton: geprüft wurde nur, dass er ohne Fehler startet. Wie er klingt, ist nicht geprüft.
+- Echte Finger-Bedienung: Joystick und Wischen wurden nur mit emulierten
+  Touch-Events getestet.
+
+Annahmen
+- Die Einstellung "blut" wird so gelesen: window.PLYON_SETTINGS, ?settings={...},
+  ?blut=false, #blut=false oder eine plyon:*-Nachricht mit .settings.
+  Falls Plyon die Settings anders übergibt, muss readSettings() in main.js
+  angepasst werden.
+- Der Speicher-Schlüssel ist "save". Er wird alle 10 s und nach jeder Aufgabe
+  geschrieben.
+
+Bekannte Schwächen
+- Ragdolls können bei sehr vielen Teilen (über 150) leicht ineinander zittern.
+  Alte Leichen werden deshalb automatisch entfernt.
+- Bei schwachen Geräten senkt das Spiel die Grafik automatisch. Dann gibt es
+  weniger Blut-Tropfen und keine Schatten.
+- Der Vorschlaghammer verdeckt im Hochformat einen Teil des Bildes.
+- "Wellen"-Modus ist noch gesperrt ("BALD").
+
+Noch nicht eingebaut (kommt in den nächsten Etappen)
+- ~30 weitere Waffen (Axt, Sense, Laserschwert, Gewehre, Minigun, RPG,
+  Loch-Werfer, Alien-Waffe mit Rad, Spritzen inkl. Heilung, Taser, C4 ...)
+- Freie Kamera
+- Wellen-Modus
